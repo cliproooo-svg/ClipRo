@@ -18,6 +18,33 @@ Capturi reale din aplicația ClipRo; coperta a fost generată local dintr-un cli
 
 ClipRo este un instrument local. Tu alegi materialul sursă și răspunzi de drepturile și permisiunile necesare pentru folosirea și publicarea lui.
 
+## Folosește ChatGPT pentru planul clipului
+
+ChatGPT te poate ajuta să alegi momentele, să verifici subtitrarea și să pregătești titlul, descrierea și coperta. ClipRo face efectiv decuparea și randarea pe calculatorul tău. Dacă ChatGPT nu poate deschide linkul video, lipește și transcriptul sau subtitrarea; fără ele, nu îi cere să ghicească replici ori momente.
+
+1. Dă-i lui ChatGPT linkul unui video pe care ai dreptul să-l folosești și publici, plus publicul și platforma dorite.
+2. Dacă nu poate analiza video-ul, exportă transcriptul/subtitrarea sau lipește pasajele relevante.
+3. Copiază recomandările de momente și textele în ClipRo, introdu linkul sursă și pornește generarea. Verifică rezultatul și sincronizarea înainte să-l publici.
+
+Prompt de copiat în ChatGPT:
+
+```text
+Ajută-mă să pregătesc clipuri verticale din materialul de mai jos. Am dreptul să îl folosesc și să îl public.
+
+Link video: [lipește linkul]
+Transcript/subtitrare cu timpi (dacă există): [lipește aici]
+Public: [descrie publicul]
+Platformă: [TikTok / YouTube Shorts / Instagram Reels]
+Ton: [educativ / amuzant / energic / calm]
+Limba subtitrării: [limba]
+
+Dacă poți analiza linkul, folosește doar ce se vede și se aude efectiv. Dacă nu poți accesa video-ul și nu ți-am dat transcript, spune-mi că ai nevoie de transcript; nu inventa replici, citate sau timestampuri.
+
+Propune până la 3 momente independente, fiecare cu timestamp de început și sfârșit verificabil, prima replică exactă, motivul pentru care funcționează și un titlu scurt. Păstrează contextul și sensul; evită tăieturile care schimbă mesajul. Pentru fiecare moment, scrie o descriere scurtă și 3-5 hashtaguri relevante. Corectează textul subtitrării fără să rescrii replicile. Marchează cu [de verificat] orice cuvânt neclar. Nu promite sincronizare perfectă: indică replicile care trebuie verificate față de audio.
+
+La final, recomandă un stil vizual simplu pentru subtitrări și un titlu de copertă de maximum 5 cuvinte. Răspunde în limba selectată și pune rezultatele într-un tabel.
+```
+
 ## Cerințe
 
 - Windows 10/11, PowerShell
