@@ -114,6 +114,3 @@ FastAPI documentează endpointurile la http://127.0.0.1:7777/docs. Rutele princi
 
 Codul ClipRo este oferit sub licența MIT; vezi LICENSE. Componentele terțe și fonturile au licențe proprii, enumerate în THIRD_PARTY_NOTICES.md. Postiz este separat și are licență AGPL-3.0.
 
-Coperta de mai jos este o ilustrație de exemplu; aplicația folosește un cadru din propriul tău video.
-
-![Exemplu abstract de copertă verticală](docs/images/cover-example.svg)
