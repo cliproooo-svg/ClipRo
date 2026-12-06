@@ -89,7 +89,7 @@ Dacă Windows blochează scripturile, rulează în acea fereastră Set-Execution
 
 ## Acces privat de pe telefon
 
-Pentru o variantă personală în cloud, cu procesarea pe o mașină virtuală și acces privat prin Tailscale, vezi [ghidul Oracle Always Free](deploy/oracle/README.md). Serverul trebuie să rămână disponibil; joburile și fișierele pot fi șterse din istoricul aplicației după descărcare.
+Pentru acces privat de pe telefon fără să lași calculatorul pornit, folosește [ghidul GitHub Codespaces](deploy/codespaces/README.md). Codespaces are o cotă gratuită lunară, se oprește automat și nu funcționează ca server permanent. Pentru acces permanent pe o mașină virtuală, vezi și [ghidul Oracle Always Free](deploy/oracle/README.md).
 
 ## macOS și Linux
 

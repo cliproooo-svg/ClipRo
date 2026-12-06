@@ -1,0 +1,17 @@
+{
+  "name": "ClipRo (cloud privat)",
+  "forwardPorts": [7777],
+  "portsAttributes": {
+    "7777": {
+      "label": "ClipRo",
+      "onAutoForward": "openBrowser",
+      "protocol": "http",
+      "visibility": "private"
+    }
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "hostRequirements": {
+    "cpus": 2
+  }
+}
