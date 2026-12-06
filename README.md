@@ -14,6 +14,7 @@ Capturi reale din aplicația ClipRo; coperta a fost generată local dintr-un cli
 - Folosește subtitrări YouTube sau transcrie local cu Whisper; poți edita și stilul subtitrării.
 - Creează coperți pe baza unui cadru din clip, cu text propus local de Ollama.
 - Descarcă MP4-urile și un ZIP cu materiale pentru postare.
+- În cloud, poți încărca un fișier video de până la 1 GB de pe telefon dacă YouTube blochează descărcarea serverului.
 - Opțional, trimite clipurile la Postiz pentru programare sau publicare.
 
 ## Exemplu video

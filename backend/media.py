@@ -138,8 +138,10 @@ def _friendly_download_error(message: str) -> str:
         return "Videoclipul are restricție de vârstă; YouTube cere autentificare."
     if "live" in lowered:
         return "Transmisiunile live nu pot fi descărcate."
+    if "sign in to confirm" in lowered or "confirm you’re not a bot" in lowered or "confirm you're not a bot" in lowered:
+        return "YouTube blochează descărcarea din acest server cloud (verificare anti-automatizare). Încarcă fișierul video din telefon ca să continui."
     if "sign in" in lowered or "bot" in lowered or "cookies" in lowered:
-        return "YouTube cere autentificare (cookies). Încearcă din nou sau actualizează yt-dlp."
+        return "YouTube cere autentificare pentru acest video. Încarcă un fișier video pe care ai dreptul să-l folosești."
     if "timed out" in lowered or "connection" in lowered or "resolve" in lowered:
         return "Conexiunea la YouTube a eșuat. Verifică internetul."
     if "ffmpeg" in lowered:

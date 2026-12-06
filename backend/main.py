@@ -13,15 +13,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config, covers, jobs, media, postiz, pipeline, store, styles
-from .models import CreateJob, PostizPublish, PostizSettings, ReRenderClip
+from .models import CreateJob, PostizPublish, PostizSettings, ReRenderClip, UploadJobOptions
 
 MEDIA_TYPES = {".mp4": "video/mp4", ".jpg": "image/jpeg", ".png": "image/png", ".webm": "video/webm"}
+VIDEO_UPLOAD_SUFFIXES = {".mp4", ".m4v", ".mov", ".mkv", ".webm"}
+MAX_VIDEO_UPLOAD_BYTES = 1024 * 1024 * 1024
 
 
 @asynccontextmanager
@@ -357,6 +359,76 @@ def create_job(body: CreateJob) -> dict[str, Any]:
         "duration": 0,
         "clip_total": 0,
     })
+    jobs.enqueue(job["id"])
+    return _public_job(job) or job
+
+
+@app.post("/api/jobs/upload")
+async def create_upload_job(
+    file: UploadFile = File(...),
+    style: str = Form("viral"),
+    clip_count: int = Form(5),
+    framing: str = Form("smart"),
+    quality: str = Form("hd"),
+) -> dict[str, Any]:
+    original_name = (file.filename or "video.mp4").replace("\\", "/").split("/")[-1]
+    suffix = Path(original_name).suffix.lower()
+    if suffix not in VIDEO_UPLOAD_SUFFIXES:
+        await file.close()
+        raise HTTPException(400, "Alege un video MP4, M4V, MOV, MKV sau WebM.")
+    if style not in styles.STYLES:
+        await file.close()
+        raise HTTPException(400, "Stilul ales nu există.")
+    try:
+        options = UploadJobOptions.model_validate({
+            "style": style,
+            "clip_count": clip_count,
+            "framing": framing,
+            "quality": quality,
+        })
+    except Exception as error:
+        await file.close()
+        raise HTTPException(400, "Setările clipului nu sunt valide.") from error
+
+    title = re.sub(r"\s+", " ", Path(original_name).stem).strip()[:120] or "Video încărcat"
+    source_rel = f"raw/source{suffix}"
+    job = store.create({
+        "url": f"upload://{title}",
+        "source_file": source_rel,
+        "style": options.style,
+        "clip_count": options.clip_count,
+        "framing": options.framing,
+        "quality": options.quality,
+        "captions": "whisper",
+        "sync_subtitles": False,
+        "title": title,
+        "duration": 0,
+        "clip_total": 0,
+    })
+    target = store.folder(job["id"]) / source_rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    size = 0
+    try:
+        with target.open("wb") as output:
+            while chunk := await file.read(1024 * 1024):
+                size += len(chunk)
+                if size > MAX_VIDEO_UPLOAD_BYTES:
+                    raise HTTPException(413, "Video-ul depășește limita de 1 GB.")
+                output.write(chunk)
+        if size == 0:
+            raise HTTPException(400, "Fișierul video este gol.")
+    except HTTPException:
+        store.delete(job["id"])
+        raise
+    except OSError as error:
+        store.delete(job["id"])
+        raise HTTPException(507, "Nu mai este suficient spațiu pentru încărcarea video-ului.") from error
+    except Exception as error:  # noqa: BLE001
+        store.delete(job["id"])
+        raise HTTPException(400, "Încărcarea video-ului a fost întreruptă. Încearcă din nou.") from error
+    finally:
+        await file.close()
+
     jobs.enqueue(job["id"])
     return _public_job(job) or job
 

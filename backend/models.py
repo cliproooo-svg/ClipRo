@@ -16,6 +16,13 @@ class CreateJob(BaseModel):
     sync_subtitles: bool = True
 
 
+class UploadJobOptions(BaseModel):
+    style: str = Field(default="viral", max_length=40)
+    clip_count: int = Field(default=5, ge=1, le=10)
+    framing: Literal["smart", "blur"] = "smart"
+    quality: Literal["rapid", "hd"] = "hd"
+
+
 class StyleInfo(BaseModel):
     id: str
     name: str

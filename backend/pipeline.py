@@ -87,14 +87,22 @@ def run_job(job_id: str, cancelled: threading.Event) -> None:
         def download_progress(ratio: float) -> None:
             log(f"Descărcare… {int(ratio * 100)}%", progress=1 + ratio * 17)
 
-        downloaded = media.download(
-            url, raw, quality,
-            progress=download_progress,
-            log=lambda message: log(message),
-            cancelled=is_cancelled,
-        )
+        source_rel = str(job.get("source_file") or "")
+        if source_rel:
+            source = folder / source_rel
+            if not source.is_file():
+                raise PipelineError("Fișierul încărcat nu mai există. Încarcă video-ul din nou.")
+            downloaded = {"path": source, "info": {}, "title": job.get("title") or "Video încărcat"}
+            log("Procesez video-ul încărcat din telefon.", progress=18)
+        else:
+            downloaded = media.download(
+                url, raw, quality,
+                progress=download_progress,
+                log=lambda message: log(message),
+                cancelled=is_cancelled,
+            )
+            source = downloaded["path"]
         check()
-        source: Path = downloaded["path"]
         meta = media.probe(source)
         duration = float(meta.get("duration") or downloaded.get("duration") or 0)
         if duration <= 1:

@@ -35,6 +35,7 @@ export default function App() {
   const [system, setSystem] = useState(null)
   const [history, setHistory] = useState([])
   const [url, setUrl] = useState('')
+  const [videoFile, setVideoFile] = useState(null)
   const [style, setStyle] = useState('viral')
   const [count, setCount] = useState(5)
   const [framing, setFraming] = useState('smart')
@@ -153,24 +154,35 @@ export default function App() {
       setNotice('Un job este deja în lucru. Așteaptă să se termine sau anulează-l.')
       return
     }
-    if (!isYouTube(url)) {
-      setError('Pune un link YouTube valid (youtube.com/watch, youtu.be sau YouTube Shorts).')
+    if (!videoFile && !isYouTube(url)) {
+      setError('Pune un link YouTube valid sau alege un fișier video de pe telefon.')
       return
     }
     setSubmitting(true)
     try {
-      const created = await api('/api/jobs', {
-        method: 'POST',
-        body: JSON.stringify({
-          url: url.trim(),
-          style,
-          clip_count: count,
-          framing,
-          quality,
-          captions,
-          sync_subtitles: syncSubtitles,
-        }),
-      })
+      let created
+      if (videoFile) {
+        const formData = new FormData()
+        formData.append('file', videoFile)
+        formData.append('style', style)
+        formData.append('clip_count', String(count))
+        formData.append('framing', framing)
+        formData.append('quality', quality)
+        created = await api('/api/jobs/upload', { method: 'POST', body: formData })
+      } else {
+        created = await api('/api/jobs', {
+          method: 'POST',
+          body: JSON.stringify({
+            url: url.trim(),
+            style,
+            clip_count: count,
+            framing,
+            quality,
+            captions,
+            sync_subtitles: syncSubtitles,
+          }),
+        })
+      }
       setJob(created)
       setActiveId(created.id)
       localStorage.setItem(LAST_JOB_KEY, created.id)
@@ -190,6 +202,7 @@ export default function App() {
     setError('')
     setNotice('')
     setUrl('')
+    setVideoFile(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -229,7 +242,7 @@ export default function App() {
   const paste = async () => {
     try {
       const text = await navigator.clipboard.readText()
-      if (text) setUrl(text.trim())
+      if (text) { setUrl(text.trim()); setVideoFile(null); setCaptions('auto') }
     } catch {
       setNotice('Nu pot citi clipboard-ul. Lipește manual linkul.')
     }
@@ -313,6 +326,7 @@ export default function App() {
 
   const encoder = system?.encoder === 'QSV' ? 'Intel QSV' : 'x264 CPU'
   const llmLocal = (system?.ollama || []).length > 0
+  const isCodespaces = window.location.hostname.endsWith('.app.github.dev')
 
   return (
     <div className="app">
@@ -325,7 +339,7 @@ export default function App() {
           <span>Clip<span>Ro</span></span>
         </a>
         <div className="topbar-right">
-          <span className="pill"><span className="dot-live" /> Studio local</span>
+          <span className="pill"><span className="dot-live" /> {isCodespaces ? 'Cloud privat' : 'Studio local'}</span>
           {postiz?.configured && (
             <span className="pill hide-sm"><span className={`dot-live${postiz.connected ? '' : ' dim'}`} /> Postiz</span>
           )}
@@ -345,7 +359,7 @@ export default function App() {
           <div className="hero-stats">
             <span><strong>1080×1920</strong> vertical</span>
             <span><strong>25–90s</strong> per clip</span>
-            <span><strong>0 lei</strong> · rulează local</span>
+            <span><strong>0 lei</strong> · {isCodespaces ? 'rulează în Codespaces' : 'rulează local'}</span>
           </div>
         </section>
 
@@ -367,10 +381,21 @@ export default function App() {
                     inputMode="url"
                     placeholder="https://www.youtube.com/watch?v=..."
                     value={url}
-                    onChange={(event) => { setUrl(event.target.value); setError('') }}
+                    onChange={(event) => { setUrl(event.target.value); setVideoFile(null); setCaptions('auto'); setError('') }}
                     aria-label="Link YouTube"
                   />
                   <button type="button" className="paste-btn" onClick={paste}>Lipește</button>
+                </div>
+                <div className="upload-option">
+                  <label htmlFor="source-video">Sau alege un fișier video din telefon (MP4, MOV, MKV, WebM · max. 1 GB)</label>
+                  <input
+                    id="source-video"
+                    type="file"
+                    accept="video/mp4,video/quicktime,video/x-matroska,video/webm,.m4v"
+                    onChange={(event) => { setVideoFile(event.target.files?.[0] || null); setUrl(''); setCaptions(event.target.files?.[0] ? 'whisper' : 'auto'); setError('') }}
+                  />
+                  {videoFile && <small className="selected-file">Selectat: {videoFile.name} · {(videoFile.size / 1024 / 1024).toFixed(0)} MB</small>}
+                  <small>În cloud, YouTube poate bloca descărcarea automată. Încărcarea folosește Whisper pentru subtitrări.</small>
                 </div>
                 {error && <p className="form-error">{error}</p>}
               </div>
@@ -463,7 +488,7 @@ export default function App() {
                     </div>
                     <label className="sync-option">
                       <input type="checkbox" checked={syncSubtitles} disabled={captions === 'whisper'} onChange={(event) => setSyncSubtitles(event.target.checked)} />
-                      <span><strong>Sincronizare automată cu audio</strong><small>Potrivește subtitrările YouTube cu vocea din clipuri; prima utilizare descarcă modelul Whisper (~500 MB).</small></span>
+                      <span><strong>Sincronizare automată cu audio</strong><small>{videoFile ? 'Whisper transcrie direct audio-ul fișierului încărcat.' : 'Potrivește subtitrările YouTube cu vocea din clipuri; prima utilizare descarcă modelul Whisper (~500 MB).'}</small></span>
                     </label>
                   </div>
                 </div>
@@ -472,11 +497,13 @@ export default function App() {
               <div className="submit-row">
                 <button className={`btn primary big${submitting ? ' is-loading' : ''}`} type="submit" disabled={submitting}>
                   {submitting ? <span className="spinner small" /> : <IconScissors width={18} height={18} />}
-                  {running ? 'Un clip este în lucru…' : 'Creează clipurile'}
+                  {running ? 'Un clip este în lucru…' : videoFile ? 'Încarcă și creează clipurile' : 'Creează clipurile'}
                   {!submitting && !running && <IconArrow width={18} height={18} />}
                 </button>
                 <p className="submit-note">
-                  {captions === 'source'
+                  {videoFile
+                    ? 'Fișierul se încarcă în spațiul privat Codespaces; Whisper îl transcrie automat. Șterge jobul după ce descarci clipurile.'
+                    : captions === 'source'
                     ? 'Ia subtitrarea existentă de pe YouTube, inclusiv cea generată automat. Dacă lipsește, jobul se oprește cu un mesaj clar.'
                     : captions === 'whisper'
                       ? 'Ignoră subtitrarea YouTube și transcrie audio local cu Whisper. Util când vrei timpi mai exacți.'
@@ -512,8 +539,9 @@ export default function App() {
                 <div className="empty-copy">
                   <h2>Primele tale clipuri sunt la un link distanță</h2>
                   <p>
-                    ClipRo combină selectorul de momente din AutoClip cu FFmpeg și Whisper local.
-                    Fără cont, fără credite, fără watermark.
+                    ClipRo combină selectorul de momente din AutoClip cu FFmpeg și Whisper.
+                    {isCodespaces ? ' Rulează într-un spațiu privat în cloud.' : ' Rulează pe calculatorul tău.'}
+                    {' '}Fără watermark.
                   </p>
                   <ul>
                     <li><IconSpark width={15} height={15} /> Alege începutul și finalul fiecărui moment, nu taie la întâmplare.</li>
@@ -550,21 +578,21 @@ export default function App() {
             </section>
 
             <section className="side-card system-card">
-              <h3>Studio local</h3>
+              <h3>{isCodespaces ? 'Studio cloud privat' : 'Studio local'}</h3>
               <dl>
                 <div><dt>Encoder</dt><dd>{encoder}</dd></div>
                 <div><dt>Whisper</dt><dd>{system?.whisper || 'small'} · CPU</dd></div>
                 <div><dt>Model local</dt><dd>{llmLocal ? (system.ollama[0] || 'Ollama') : 'Pollinations'}</dd></div>
                 <div><dt>Port</dt><dd>{system?.port || 7777}</dd></div>
               </dl>
-              <p className="side-note">Totul rulează pe calculatorul tău. Videoclipurile și clipurile rămân pe disc.</p>
+              <p className="side-note">{isCodespaces ? 'Video-ul încărcat și randările rămân în spațiul privat Codespaces până ștergi jobul.' : 'Totul rulează pe calculatorul tău. Videoclipurile și clipurile rămân pe disc.'}</p>
             </section>
           </aside>
         </div>
       </main>
 
       <footer className="footer">
-        <span>ClipRo · studio local de clipuri</span>
+        <span>ClipRo · {isCodespaces ? 'studio cloud privat' : 'studio local de clipuri'}</span>
         <span>AutoClip (MIT) + FFmpeg + Whisper + Postiz · fără cont, fără watermark</span>
       </footer>
 

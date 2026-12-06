@@ -1,8 +1,9 @@
 export async function api(path, options = {}) {
-  const response = await fetch(path, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    ...options,
-  })
+  const headers = {
+    ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+    ...(options.headers || {}),
+  }
+  const response = await fetch(path, { ...options, headers })
   const raw = await response.text()
   let data = null
   try {

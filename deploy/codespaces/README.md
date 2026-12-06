@@ -20,6 +20,10 @@ Fișierele joburilor sunt în `~/.clipro/data` în Codespace, în afara depozitu
 
 Ollama nu este instalat automat în Codespaces; funcțiile care depind de modelul Ollama local pot să nu fie disponibile în acest mediu. Randarea clipurilor și subtitrările Whisper rulează pe mașina Codespaces.
 
+## Dacă YouTube refuză descărcarea
+
+YouTube poate recunoaște adresa IP a unui server cloud și poate cere verificarea „not a bot”. Acesta este un blocaj impus de YouTube pentru acel server, nu o problemă cu linkul sau cu Node.js. Nu încărca cookie-uri de autentificare YouTube. Pentru un video pe care ai dreptul să-l folosești, alege fișierul din telefon în ClipRo și încarcă-l direct; limita este 1 GB. ClipRo va transcrie audio cu Whisper. Video-ul rămâne în spațiul privat al Codespace-ului până când ștergi jobul.
+
 ## Cost și limite
 
 GitHub Free oferă pentru conturile personale o cotă lunară Codespaces (în prezent 120 ore de calcul și 15 GB-lună de stocare). Pe mașina de 2 nuclee configurată aici, 120 ore de calcul corespund la aproximativ 60 ore de funcționare. Codespace-ul se oprește implicit după 30 de minute fără activitate și are o durată maximă de 12 ore. Fără metodă de plată în cont, GitHub blochează Codespaces la epuizarea cotei, fără să factureze peste limită. Verifică pagina **Settings → Billing and licensing → Usage** din GitHub.
