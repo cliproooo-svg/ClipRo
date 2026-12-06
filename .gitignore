@@ -20,6 +20,7 @@ data/
 *.ass
 *.zip
 *.log
+!docs/videos/clipro-demo.mp4
 
 # Frontend dependencies and build output
 frontend/node_modules/

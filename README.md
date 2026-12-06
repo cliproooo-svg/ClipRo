@@ -16,6 +16,10 @@ Capturi reale din aplicația ClipRo; coperta a fost generată local dintr-un cli
 - Descarcă MP4-urile și un ZIP cu materiale pentru postare.
 - Opțional, trimite clipurile la Postiz pentru programare sau publicare.
 
+## Exemplu video
+
+[Deschide clipul vertical demonstrativ generat cu ClipRo (MP4)](docs/videos/clipro-demo.mp4). GitHub îl poate previzualiza sau descărca din pagina fișierului.
+
 ClipRo este un instrument local. Tu alegi materialul sursă și răspunzi de drepturile și permisiunile necesare pentru folosirea și publicarea lui.
 
 ## Folosește ChatGPT pentru planul clipului
