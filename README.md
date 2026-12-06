@@ -87,6 +87,10 @@ Scriptul pregătește mediul Python, instalează pachetele și construiește int
 
 Dacă Windows blochează scripturile, rulează în acea fereastră Set-ExecutionPolicy -Scope Process Bypass. Nu schimba permanent politica sistemului.
 
+## Acces privat de pe telefon
+
+Pentru o variantă personală în cloud, cu procesarea pe o mașină virtuală și acces privat prin Tailscale, vezi [ghidul Oracle Always Free](deploy/oracle/README.md). Serverul trebuie să rămână disponibil; joburile și fișierele pot fi șterse din istoricul aplicației după descărcare.
+
 ## macOS și Linux
 
 Scriptul de instalare automată este pentru Windows. Pe macOS/Linux instalează Python 3.11, Node.js LTS, FFmpeg și FFprobe din managerul de pachete al sistemului, apoi rulează din folderul proiectului:
