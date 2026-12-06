@@ -205,9 +205,17 @@ def run_job(job_id: str, cancelled: threading.Event) -> None:
                 check()
                 log(f"Sincronizarea automată nu a reușit ({type(error).__name__}: {str(error)[:150]}). Păstrez timpii YouTube.")
 
-        # Titles are usually already written by the finder; improve local ones.
-        if any(not clip.get("description") or len(clip.get("tags") or []) < 2 for clip in clips):
+        # A finder can return a placeholder title ("Clip 1") with otherwise
+        # complete metadata. Enrich those clips too, then guarantee a useful
+        # transcript-derived title if the free LLM is unavailable or generic.
+        if any(
+            _is_placeholder_title(clip.get("title"))
+            or not clip.get("description")
+            or len(clip.get("tags") or []) < 2
+            for clip in clips
+        ):
             clips = _enrich(clips, segments, log=log)
+        clips = _ensure_clip_titles(clips, segments)
         check()
 
         # -------------------------------------------------------------- render
@@ -336,6 +344,34 @@ def _normalize(raw_clips: list[dict[str, Any]], duration: float, clip_count: int
         if len(out) >= clip_count:
             break
     return out
+
+
+def _is_placeholder_title(value: Any) -> bool:
+    normalized = re.sub(r"[^\w]+", " ", str(value or "").casefold(), flags=re.UNICODE).strip()
+    return not normalized or bool(re.fullmatch(r"(?:clip|video|moment|short|titlu|untitled)(?:\s+\d+)?", normalized))
+
+
+def _ensure_clip_titles(clips: list[dict[str, Any]], segments: list[Segment]) -> list[dict[str, Any]]:
+    for index, clip in enumerate(clips, 1):
+        if _is_placeholder_title(clip.get("title")):
+            # Prefer a meaningful hook from the finder, then derive a short
+            # title from the actual words spoken during this clip.
+            source = str(clip.get("hook") or "").strip()
+            if _is_placeholder_title(source):
+                source = subtitles.clip_text(segments, float(clip["start"]), float(clip["end"]), 320)
+            source = re.sub(r"\s+", " ", source).strip(" \t\r\n\"'„“”«»-–—")
+            first_sentence = re.split(r"(?<=[.!?])\s+", source, maxsplit=1)[0].strip()
+            words = first_sentence.split()
+            title = " ".join(words[:9]).strip(" ,;:-")
+            if len(title) > 55:
+                shortened = title[:52].rsplit(" ", 1)[0].rstrip(" ,;:-")
+                title = (shortened or title[:52].rstrip()) + "…"
+            if _is_placeholder_title(title) or not title:
+                title = "Moment relevant"
+            clip["title"] = title[0].upper() + title[1:] if title else f"Moment {index}"
+        if _is_placeholder_title(clip.get("hook")):
+            clip["hook"] = clip["title"]
+    return clips
 
 
 def rerender_clip(
