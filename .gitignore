@@ -1,0 +1,51 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Runtime data and generated media
+data/
+**/data/
+*.db
+*.sqlite
+*.sqlite3
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.srt
+*.ass
+*.zip
+*.log
+
+# Frontend dependencies and build output
+frontend/node_modules/
+frontend/dist/
+
+# Local config and credentials
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.pem
+*.key
+secrets.*
+
+# Local Windows fonts; use bundled open fonts
+assets/fonts/arialbd.ttf
+assets/fonts/ariblk.ttf
+assets/fonts/bahnschrift.ttf
+assets/fonts/georgiab.ttf
+assets/fonts/impact.ttf
+assets/fonts/segoeuib.ttf
+assets/fonts/trebucbd.ttf
+
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
