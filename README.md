@@ -11,6 +11,7 @@ Capturi reale din aplicația ClipRo; coperta a fost generată local dintr-un cli
 ## Funcții
 
 - Găsește momente scurte dintr-un video și exportă clipuri 1080 × 1920.
+- Adaugă un hook vizibil în primele 3 secunde; poți modifica textul și alege varianta mare, clasică sau fără hook înainte de re-randare.
 - Folosește subtitrări YouTube sau transcrie local cu Whisper; poți edita și stilul subtitrării.
 - Creează coperți pe baza unui cadru din clip, cu text propus local de Ollama.
 - Descarcă MP4-urile și un ZIP cu materiale pentru postare.
@@ -49,6 +50,8 @@ Propune până la 3 momente independente, fiecare cu timestamp de început și s
 
 La final, recomandă un stil vizual simplu pentru subtitrări și un titlu de copertă de maximum 5 cuvinte. Răspunde în limba selectată și pune rezultatele într-un tabel.
 ```
+
+Pentru a recrea și continua dezvoltarea **aplicației ClipRo complete**, folosește ghidul separat: [Recreează ClipRo cu ajutorul ChatGPT](docs/RECREARE_CU_CHATGPT_RO.md). Acesta pornește de la codul publicat aici și include un prompt care îi cere lui ChatGPT să păstreze funcțiile și actualizările existente.
 
 ## Cerințe
 

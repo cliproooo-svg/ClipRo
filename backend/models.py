@@ -49,6 +49,7 @@ class ClipInfo(BaseModel):
     thumb: str = ""
     caption: str = ""
     postiz: dict = {}
+    hook_mode: Literal["bold", "classic", "off"] = "bold"
 
 
 class PostizSettings(BaseModel):
@@ -80,6 +81,8 @@ class ReRenderClip(BaseModel):
     framing: Literal["smart", "blur"] = "smart"
     quality: Literal["rapid", "hd"] = "hd"
     subtitle_offset: float = Field(default=0, ge=-10, le=10)
+    hook: str | None = Field(default=None, max_length=60)
+    hook_mode: Literal["bold", "classic", "off"] = "bold"
 
 
 class JobInfo(BaseModel):

@@ -42,7 +42,9 @@ Reguli stricte:
 - clipurile nu se suprapun;
 - scrie totul în română, fără diacritice lipsă;
 - title: max 55 caractere, concret, fără clickbait mincinos;
-- hook: max 32 caractere, primele cuvinte care opresc scroll-ul;
+- hook: max 28 de caractere, 2-5 cuvinte concrete pentru ecranul de start; folosește o replică reală,
+  o miză clară sau o promisiune fidelă transcriptului; creează curiozitate fără să inventezi și evită
+  clișeele generice de tipul „nu o să crezi”; păstrează legătura cu primele secunde ale momentului;
 - description: max 180 caractere, o propoziție;
 - tags: 3-5 etichete scurte, fără #;
 - score: 0.0-1.0, cât de bun e momentul pentru TikTok.
@@ -54,7 +56,8 @@ Răspunde DOAR cu JSON valid, fără Markdown:
 COMPACT_PROMPT = """Alege {count_lo}-{count_hi} momente de {min_sec}-{max_sec}s din transcriptul de mai jos.
 Indicii dinainte de | sunt numerele globale ale rândurilor: folosește exact acele valori pentru start_row și end_row,
 nu le renumerota de la zero. start_row trebuie să fie mai mic decât end_row.
-Răspunde doar JSON: {{"clips":[{{"start_row":0,"end_row":0,"title":"...","score":0.8}}]}}
+Scrie un hook de maximum 28 de caractere, curios dar fidel transcriptului; fără clișee și fără fapte inventate.
+Răspunde doar JSON: {{"clips":[{{"start_row":0,"end_row":0,"title":"...","hook":"...","score":0.8}}]}}
 Transcript:"""
 
 

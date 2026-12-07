@@ -833,7 +833,8 @@ def _group_words(words: list[Word], cap: CaptionStyle) -> list[list[Word]]:
 
 
 def build_ass(segments: list[Segment], start: float, end: float, style: Style,
-              path: Path, hook: str = "", title: str = "", subtitle_offset: float = 0.0) -> Path:
+              path: Path, hook: str = "", title: str = "", subtitle_offset: float = 0.0,
+              hook_mode: str = "bold") -> Path:
     cap = style.caption
     duration = max(0.4, end - start)
     offset = max(-10.0, min(10.0, float(subtitle_offset)))
@@ -842,6 +843,11 @@ def build_ass(segments: list[Segment], start: float, end: float, style: Style,
         words = _distribute(title or " ", start, end)
 
     accent = _hex_to_ass(style.accent)
+    hook_mode = hook_mode if hook_mode in {"bold", "classic", "off"} else "bold"
+    hook_size = 96 if hook_mode == "bold" else 66
+    hook_outline = 18 if hook_mode == "bold" else 14
+    hook_back = "&H66000000" if hook_mode == "bold" else "&H00000000"
+    hook_color = cap.hook_color or accent
     outline_color = cap.back_color if cap.boxed else cap.outline_color
     outline = 12 if cap.boxed else cap.outline
 
@@ -860,7 +866,7 @@ def build_ass(segments: list[Segment], start: float, end: float, style: Style,
         "Alignment, MarginL, MarginR, MarginV, Encoding",
         f"Style: Cap,{cap.font},{cap.size},{cap.primary},{cap.primary},{outline_color},{cap.back_color},"
         f"{-1 if cap.bold else 0},0,0,0,100,100,1,0,{3 if cap.boxed else 1},{outline},{cap.shadow},2,60,60,0,1",
-        f"Style: Hook,Anton,66,&H00FFFFFF,&H00FFFFFF,{accent},&H00000000,-1,0,0,0,100,100,0,0,3,14,0,8,60,60,0,1",
+        f"Style: Hook,Anton,{hook_size},&H00FFFFFF,&H00FFFFFF,{hook_color},{hook_back},-1,0,0,0,100,100,0,0,3,{hook_outline},1,8,36,36,0,1",
         "",
         "[Events]",
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
@@ -870,14 +876,16 @@ def build_ass(segments: list[Segment], start: float, end: float, style: Style,
         return max(0.0, min(duration, seconds - start + offset))
 
     hook_text = (hook or title or "").strip()
-    if cap.hook and hook_text:
+    show_hook = hook_mode in {"bold", "classic"}
+    if show_hook and hook_text:
         text = hook_text.upper() if cap.uppercase else hook_text
-        text = _wrap(_ass_escape(text), 22)
-        hook_end = min(duration - 0.05, 4.6)
+        text = _wrap(_ass_escape(text), 16 if hook_mode == "bold" else 22)
+        hook_end = min(duration - 0.05, 3.0)
         if hook_end > 0.4:
+            animation = r"\fs96\bord18\shad1\fscx84\fscy84\t(0,160,\fscx100\fscy100)\fad(100,180)" if hook_mode == "bold" else r"\fad(180,220)"
             lines.append(
                 f"Dialogue: 1,{_ass_time(0.05)},{_ass_time(hook_end)},Hook,,0,0,0,,"
-                f"{{\\an8\\pos(540,300)\\fad(180,260)}}{text}"
+                f"{{\\an8\\pos(540,260){animation}}}{text}"
             )
 
     for group in _group_words(words, cap):

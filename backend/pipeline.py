@@ -240,7 +240,7 @@ def run_job(job_id: str, cancelled: threading.Event) -> None:
             hook = clip.get("hook") or clip.get("title") or ""
             subtitles.build_ass(
                 segments, clip["start"], clip["end"], style_info,
-                ass_path, hook=hook, title=clip.get("title") or "",
+                ass_path, hook=hook, title=clip.get("title") or "", hook_mode="bold",
             )
             base = 58 + (index - 1) / total * 41
             log(f"Clipul {index}/{total}: „{clip.get('title', '')[:60]}”", progress=base)
@@ -284,6 +284,7 @@ def run_job(job_id: str, cancelled: threading.Event) -> None:
                 "index": index,
                 "title": clip.get("title") or f"Clip {index}",
                 "hook": clip.get("hook") or "",
+                "hook_mode": "bold",
                 "description": clip.get("description") or "",
                 "tags": list(clip.get("tags") or []),
                 "start": round(clip["start"], 2),
@@ -391,6 +392,8 @@ def rerender_clip(
     log: Callable[[str], None] | None = None,
     cancelled: Callable[[], bool] | None = None,
     subtitle_offset: float = 0.0,
+    hook_text: str | None = None,
+    hook_mode: str = "bold",
 ) -> dict[str, Any]:
     job = store.get(job_id)
     if not job:
@@ -437,8 +440,11 @@ def rerender_clip(
 
     # Build ASS with new style
     ass_path = job_folder / "work" / f"clip_{clip_id}.ass"
-    hook = clip.get("hook") or clip.get("title") or ""
     title = clip.get("title") or ""
+    hook = str(hook_text if hook_text is not None else (clip.get("hook") or title)).strip()[:60]
+    if not hook:
+        hook = title
+    hook_mode = hook_mode if hook_mode in {"bold", "classic", "off"} else "bold"
 
     subtitles.build_ass(
         segments,
@@ -449,6 +455,7 @@ def rerender_clip(
         hook=hook,
         title=title,
         subtitle_offset=subtitle_offset,
+        hook_mode=hook_mode,
     )
 
     l("Fisierul de titluri generat.")
@@ -508,6 +515,7 @@ def rerender_clip(
         "subtitle_offset": max(-10.0, min(10.0, float(subtitle_offset))),
         "title": title,
         "hook": hook,
+        "hook_mode": hook_mode,
         "description": clip_desc,
         "tags": list(clip.get("tags") or []),
         "caption": "\n\n".join(line for line in caption_lines if line).strip(),
@@ -539,7 +547,8 @@ def _enrich(clips: list[dict[str, Any]], segments: list[Segment], log: Callable[
         excerpts.append({"id": index, "title": clip.get("title", ""), "text": excerpt})
     prompt = (
         "Ești editor de social media român. Pentru fiecare clip de mai jos scrie, în română, "
-        "un titlu de max 55 caractere, un hook de max 32 caractere, o descriere de max 170 caractere "
+        "un titlu de max 55 caractere, un hook de max 28 caractere (2-5 cuvinte), curios dar fidel "
+        "replicii și fără clișee sau promisiuni inventate, o descriere de max 170 caractere "
         "și 3-5 tag-uri fără #. Răspunde DOAR cu JSON: "
         '{"clips":[{"id":1,"title":"...","hook":"...","description":"...","tags":["..."]}]}. '
         "Nu inventa fapte care nu apar în text."

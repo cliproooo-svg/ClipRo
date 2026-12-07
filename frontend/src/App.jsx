@@ -277,7 +277,13 @@ export default function App() {
   const openStylePicker = (clip) => {
     setError('')
     setNotice('')
-    setRerenderDialog({ clip, style: clip.style || job?.style || style || 'viral', subtitleOffset: Number(clip.subtitle_offset) || 0 })
+    setRerenderDialog({
+      clip,
+      style: clip.style || job?.style || style || 'viral',
+      subtitleOffset: Number(clip.subtitle_offset) || 0,
+      hook: clip.hook || clip.title || '',
+      hookMode: clip.hook_mode || 'bold',
+    })
   }
 
   const applyStyle = async () => {
@@ -294,6 +300,8 @@ export default function App() {
           framing: clip.framing || job.framing || 'smart',
           quality: clip.quality || job.quality || 'hd',
           subtitle_offset: Number(rerenderDialog.subtitleOffset) || 0,
+          hook: rerenderDialog.hook,
+          hook_mode: rerenderDialog.hookMode,
         }),
       })
       setJob((current) => current ? ({
@@ -618,6 +626,29 @@ export default function App() {
                 Alege un aspect nou pentru „{rerenderDialog.clip.title || 'clipul selectat'}”.
                 ClipRo va re-randa doar acest clip; linkul original și subtitrările rămân salvate.
               </p>
+              <label className="field hook-edit">
+                <span>Textul hook-ului · primele 3 secunde</span>
+                <textarea
+                  rows={2}
+                  maxLength={60}
+                  value={rerenderDialog.hook}
+                  onChange={(event) => setRerenderDialog((current) => current ? { ...current, hook: event.target.value } : current)}
+                  placeholder="Ex.: Aici s-a schimbat tot"
+                />
+                <small>Scurt, concret și adevărat față de ce se spune în clip. Evită promisiunile pe care clipul nu le livrează.</small>
+              </label>
+              <label className="field hook-mode-field">
+                <span>Impactul textului</span>
+                <select
+                  value={rerenderDialog.hookMode}
+                  onChange={(event) => setRerenderDialog((current) => current ? { ...current, hookMode: event.target.value } : current)}
+                >
+                  <option value="bold">Mare și contrastant · recomandat</option>
+                  <option value="classic">Discret · în stilul ales</option>
+                  <option value="off">Fără text de hook</option>
+                </select>
+                <small>Varianta mare animă hook-ul în partea de sus, fără să acopere subtitrarea.</small>
+              </label>
               <label className="sync-option offset-control">
                 <span><strong>Sincronizare subtitrări</strong><small>Valoarea pozitivă întârzie subtitrarea; cea negativă o afișează mai devreme.</small></span>
                 <input type="range" min="-5" max="5" step="0.1" value={rerenderDialog.subtitleOffset} onChange={(event) => setRerenderDialog((current) => current ? { ...current, subtitleOffset: Number(event.target.value) } : current)} />

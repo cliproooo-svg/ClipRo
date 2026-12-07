@@ -325,6 +325,8 @@ def rerender_clip(job_id: str, clip_id: str, body: ReRenderClip) -> dict[str, An
             body.framing,
             body.quality,
             subtitle_offset=body.subtitle_offset,
+            hook_text=body.hook,
+            hook_mode=body.hook_mode,
             log=lambda msg: store.append_log(job_id, f"[rerender] {msg}"),
             cancelled=lambda: job.get("cancelled", False)
         )
@@ -336,7 +338,7 @@ def rerender_clip(job_id: str, clip_id: str, body: ReRenderClip) -> dict[str, An
     return {
         "ok": True,
         "clip": updated_clip,
-        "message": f"Clipul {clip_id} re-randat cu stilul {body.style} și framingul {body.framing} în calitatea {body.quality}."
+        "message": f"Clipul {clip_id} a fost re-randat cu stilul {body.style} și hook-ul actualizat."
     }
 
 
