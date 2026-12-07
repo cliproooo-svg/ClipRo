@@ -21,13 +21,25 @@ const FRAMING_OPTIONS = [
   { id: 'blur', label: 'Fundal blurat', note: 'Video întreg, fundal estompat' },
 ]
 const CAPTION_OPTIONS = [
-  { id: 'auto', label: 'Automat', note: 'YouTube (ro), apoi Whisper' },
-  { id: 'source', label: 'Din sursa YouTube', note: 'Ia subtitrarea existentă' },
-  { id: 'whisper', label: 'Whisper local', note: 'Transcrie audio, ignoră YouTube' },
+  { id: 'auto', label: 'Automat', note: 'Subtitrare din sursă, apoi Whisper' },
+  { id: 'source', label: 'Din sursa video', note: 'Ia pista disponibilă' },
+  { id: 'whisper', label: 'Whisper local', note: 'Transcrie direct audio-ul' },
 ]
 
-function isYouTube(value) {
-  return /^(https?:\/\/)?(www\.|m\.)?(youtube\.com\/(watch\?|shorts\/|live\/)|youtu\.be\/)/i.test(value.trim())
+function sourcePlatform(value) {
+  try {
+    const raw = value.trim()
+    const parsed = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`)
+    const host = parsed.hostname.toLowerCase().replace(/\.$/, '')
+    const portOk = !parsed.port || parsed.port === '80' || parsed.port === '443'
+    if (!portOk || parsed.username || parsed.password) return ''
+    if (['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be', 'www.youtu.be'].includes(host)) return 'YouTube'
+    if (['instagram.com', 'www.instagram.com', 'm.instagram.com'].includes(host)) return 'Instagram'
+    if (['facebook.com', 'www.facebook.com', 'm.facebook.com', 'web.facebook.com', 'fb.watch', 'www.fb.watch'].includes(host)) return 'Facebook'
+  } catch {
+    return ''
+  }
+  return ''
 }
 
 export default function App() {
@@ -154,8 +166,8 @@ export default function App() {
       setNotice('Un job este deja în lucru. Așteaptă să se termine sau anulează-l.')
       return
     }
-    if (!videoFile && !isYouTube(url)) {
-      setError('Pune un link YouTube valid sau alege un fișier video de pe telefon.')
+    if (!videoFile && !sourcePlatform(url)) {
+      setError('Pune un link video YouTube, Instagram sau Facebook public, ori alege un fișier video.')
       return
     }
     setSubmitting(true)
@@ -170,10 +182,11 @@ export default function App() {
         formData.append('quality', quality)
         created = await api('/api/jobs/upload', { method: 'POST', body: formData })
       } else {
+        const sourceUrl = /^https?:\/\//i.test(url.trim()) ? url.trim() : `https://${url.trim()}`
         created = await api('/api/jobs', {
           method: 'POST',
           body: JSON.stringify({
-            url: url.trim(),
+            url: sourceUrl,
             style,
             clip_count: count,
             framing,
@@ -361,7 +374,7 @@ export default function App() {
           <span className="eyebrow"><IconSpark width={14} height={14} /> AutoClip moment finder · subtitrări în română</span>
           <h1>Transformă un video lung în <span>clipuri care opresc scroll-ul.</span></h1>
           <p>
-            Lipești linkul YouTube, alegi stilul, iar ClipRo găsește momentele tari,
+            Lipești un link YouTube, Instagram sau Facebook, alegi stilul, iar ClipRo găsește momentele tari,
             le taie vertical și le pune subtitrări karaoke în română.
           </p>
           <div className="hero-stats">
@@ -378,19 +391,19 @@ export default function App() {
                 <div className="block-head">
                   <span className="step-no">01</span>
                   <div>
-                    <h2>Link YouTube</h2>
-                    <p>Video public, podcast, interviu sau vlog.</p>
+                    <h2>Link video</h2>
+                    <p>YouTube, Instagram Reel sau postare video publică de pe Facebook.</p>
                   </div>
                 </div>
                 <div className={`url-field${error ? ' has-error' : ''}`}>
                   <IconLink width={18} height={18} />
                   <input
-                    type="url"
+                    type="text"
                     inputMode="url"
-                    placeholder="https://www.youtube.com/watch?v=..."
+                    placeholder="YouTube, instagram.com/reel/... sau facebook.com/reel/..."
                     value={url}
                     onChange={(event) => { setUrl(event.target.value); setVideoFile(null); setCaptions('auto'); setError('') }}
-                    aria-label="Link YouTube"
+                    aria-label="Link YouTube, Instagram sau Facebook"
                   />
                   <button type="button" className="paste-btn" onClick={paste}>Lipește</button>
                 </div>
@@ -403,7 +416,7 @@ export default function App() {
                     onChange={(event) => { setVideoFile(event.target.files?.[0] || null); setUrl(''); setCaptions(event.target.files?.[0] ? 'whisper' : 'auto'); setError('') }}
                   />
                   {videoFile && <small className="selected-file">Selectat: {videoFile.name} · {(videoFile.size / 1024 / 1024).toFixed(0)} MB</small>}
-                  <small>În cloud, YouTube poate bloca descărcarea automată. Încărcarea folosește Whisper pentru subtitrări.</small>
+                  <small>Linkurile private ori blocate de platformă pot necesita autentificare; poți încărca și fișierul video din telefon. Încărcarea folosește Whisper pentru subtitrări.</small>
                 </div>
                 {error && <p className="form-error">{error}</p>}
               </div>
@@ -496,7 +509,7 @@ export default function App() {
                     </div>
                     <label className="sync-option">
                       <input type="checkbox" checked={syncSubtitles} disabled={captions === 'whisper'} onChange={(event) => setSyncSubtitles(event.target.checked)} />
-                      <span><strong>Sincronizare automată cu audio</strong><small>{videoFile ? 'Whisper transcrie direct audio-ul fișierului încărcat.' : 'Potrivește subtitrările YouTube cu vocea din clipuri; prima utilizare descarcă modelul Whisper (~500 MB).'}</small></span>
+                      <span><strong>Sincronizare automată cu audio</strong><small>{videoFile ? 'Whisper transcrie direct audio-ul fișierului încărcat.' : 'Potrivește pista de subtitrare a sursei cu vocea din clipuri; prima utilizare descarcă modelul Whisper (~500 MB).'}</small></span>
                     </label>
                   </div>
                 </div>
@@ -512,10 +525,10 @@ export default function App() {
                   {videoFile
                     ? 'Fișierul se încarcă în spațiul privat Codespaces; Whisper îl transcrie automat. Șterge jobul după ce descarci clipurile.'
                     : captions === 'source'
-                    ? 'Ia subtitrarea existentă de pe YouTube, inclusiv cea generată automat. Dacă lipsește, jobul se oprește cu un mesaj clar.'
+                    ? 'Folosește pista de subtitrare oferită de sursa video, când yt-dlp o poate citi. Dacă lipsește, jobul se oprește cu un mesaj clar.'
                     : captions === 'whisper'
-                      ? 'Ignoră subtitrarea YouTube și transcrie audio local cu Whisper. Util când vrei timpi mai exacți.'
-                      : 'Încearcă întâi subtitrarea YouTube în română (manuală sau automată), apoi Whisper local.'}
+                      ? 'Ignoră subtitrarea de pe platformă și transcrie audio local cu Whisper. Util când vrei timpi mai exacți.'
+                      : 'Încearcă întâi subtitrarea disponibilă de pe platformă, apoi Whisper local.'}
                 </p>
               </div>
             </form>
@@ -579,7 +592,7 @@ export default function App() {
             <section className="side-card">
               <h3>Cum funcționează</h3>
               <ol className="how-list">
-                <li><span>1</span> Descarcă video-ul și refolosește subtitrările YouTube dacă există.</li>
+                <li><span>1</span> Descarcă video-ul și refolosește subtitrările sursei dacă există.</li>
                 <li><span>2</span> AutoClip citește transcriptul și alege momentele cu hook.</li>
                 <li><span>3</span> Taie 9:16, arde subtitrările și îți dă MP4-ul gata de postat.</li>
               </ol>

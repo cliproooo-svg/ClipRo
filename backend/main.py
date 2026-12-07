@@ -345,8 +345,11 @@ def rerender_clip(job_id: str, clip_id: str, body: ReRenderClip) -> dict[str, An
 @app.post("/api/jobs")
 def create_job(body: CreateJob) -> dict[str, Any]:
     url = body.url.strip()
-    if not re.match(r"^https?://", url, re.I):
-        raise HTTPException(400, "Pune un link YouTube valid (începe cu https://).")
+    if not media.source_platform(url):
+        raise HTTPException(
+            400,
+            "Pune un link video YouTube, Instagram sau Facebook public, ori alege un fișier video.",
+        )
     if body.style not in styles.STYLES:
         raise HTTPException(400, "Stilul ales nu există.")
     job = store.create({

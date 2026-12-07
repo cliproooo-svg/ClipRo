@@ -1,6 +1,6 @@
 """Transcripts, Romanian translation and burned-in TikTok captions.
 
-The preferred path is cheap: reuse YouTube's own Romanian captions. If only
+The preferred path is cheap: reuse captions exposed by the source. If only
 English captions exist they are translated with the free LLM. Whisper runs
 locally only when the video has no usable captions at all.
 """
@@ -42,7 +42,7 @@ class Segment:
 class Transcript:
     segments: list[Segment]
     language: str = ""
-    source: str = ""          # youtube-manual / youtube-auto / whisper
+    source: str = ""          # platform-manual / platform-auto / whisper
     translated: bool = False
 
 
@@ -338,7 +338,7 @@ def pick_caption(info: dict[str, Any], mode: str = "auto") -> tuple[str, str, st
 
     ``auto`` prefers any Romanian track (manual then automatic) before English,
     so a Romanian video with auto-captions is not translated needlessly.
-    ``source`` returns the best YouTube track in any language, and ``whisper``
+    ``source`` returns the best available source track in any language, and ``whisper``
     returns nothing so the caller transcribes the audio locally.
     """
     if mode == "whisper":
@@ -379,7 +379,7 @@ def pick_caption(info: dict[str, Any], mode: str = "auto") -> tuple[str, str, st
     return None
 
 
-def fetch_youtube_captions(
+def fetch_source_captions(
     info: dict[str, Any],
     download_dir: Path,
     log: Callable[[str], None] | None = None,
@@ -388,7 +388,7 @@ def fetch_youtube_captions(
     choice = pick_caption(info, mode)
     if not choice:
         if log and mode == "source":
-            log("Video-ul nu are nicio subtitrare disponibilă pe YouTube.")
+            log("Video-ul nu are nicio subtitrare disponibilă pe platformă.")
         return None
     url, ext, lang, automatic = choice
     headers = {"User-Agent": "Mozilla/5.0", "Accept-Encoding": "identity"}
@@ -410,8 +410,8 @@ def fetch_youtube_captions(
     (download_dir / f"captions.{lang}.{ext}").write_text(raw, encoding="utf-8")
     if log:
         origin = "automate" if automatic else "manuale"
-        log(f"Subtitrări {lang} ({origin}, din sursa YouTube) — {len(segments)} replici.")
-    return Transcript(segments, language=lang, source="youtube-auto" if automatic else "youtube-manual")
+        log(f"Subtitrări {lang} ({origin}, din sursă) — {len(segments)} replici.")
+    return Transcript(segments, language=lang, source="platform-auto" if automatic else "platform-manual")
 
 
 # ----------------------------------------------------------------- transcription ---
@@ -555,7 +555,7 @@ def sync_segments_to_audio(source: list[Segment], target: list[Segment],
             # the spoken language. Preserve order and map their cue positions to
             # the audio word timeline as a timing-only fallback.
             if log:
-                log("Textul YouTube diferă de voce; aliniez secțiunea după ordinea replicilor.")
+                log("Textul subtitrării diferă de voce; aliniez secțiunea după ordinea replicilor.")
             mapped = {
                 i: audio_words[lo + round(i * max(0, hi - lo - 1) / max(1, len(src_refs) - 1))]
                 for i in range(len(src_refs))

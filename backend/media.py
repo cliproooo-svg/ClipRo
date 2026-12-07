@@ -10,11 +10,36 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
+from urllib.parse import urlsplit
 
 from . import config
 from .styles import Style
 
 VIDEO_EXTS = {".mp4", ".mkv", ".webm", ".mov", ".m4v"}
+
+_PLATFORM_HOSTS = {
+    "youtube": {"youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be", "www.youtu.be"},
+    "instagram": {"instagram.com", "www.instagram.com", "m.instagram.com"},
+    "facebook": {"facebook.com", "www.facebook.com", "m.facebook.com", "web.facebook.com", "fb.watch", "www.fb.watch"},
+}
+
+
+def source_platform(url: str) -> str | None:
+    """Return the supported source name, rejecting lookalike or unsafe URLs."""
+    try:
+        parsed = urlsplit(url.strip())
+        host = (parsed.hostname or "").lower().rstrip(".")
+        port = parsed.port
+    except ValueError:
+        return None
+    if parsed.scheme.lower() not in {"http", "https"} or not host:
+        return None
+    if parsed.username is not None or parsed.password is not None or port not in {None, 80, 443}:
+        return None
+    for platform, hosts in _PLATFORM_HOSTS.items():
+        if host in hosts:
+            return platform
+    return None
 
 
 class MediaError(RuntimeError):
@@ -149,6 +174,24 @@ def _friendly_download_error(message: str) -> str:
     return "Descărcarea a eșuat. Verifică linkul și încearcă din nou."
 
 
+def _friendly_platform_error(message: str, platform: str) -> str:
+    lowered = message.lower()
+    if platform in {"instagram", "facebook"}:
+        site = "Instagram" if platform == "instagram" else "Facebook"
+        if any(marker in lowered for marker in ("login", "log in", "sign in", "checkpoint", "challenge", "cookies", "private")):
+            return (
+                f"{site} cere autentificare sau nu permite preluarea acestui video. "
+                "Încearcă un link public ori încarcă fișierul video pe care ai dreptul să-l folosești."
+            )
+        if any(marker in lowered for marker in ("timed out", "connection", "resolve", "ffmpeg")):
+            return _friendly_download_error(message)
+        return (
+            f"Nu am putut prelua clipul de pe {site}. Linkul poate fi privat, poate duce la o pagină fără video "
+            "sau formatul poate să nu fie acceptat. Încearcă un link public de Reel/video ori încarcă fișierul video."
+        )
+    return _friendly_download_error(message)
+
+
 def download(url: str, raw_dir: Path, quality: str,
              progress: Callable[[float], None] | None = None,
              log: Callable[[str], None] | None = None,
@@ -157,6 +200,10 @@ def download(url: str, raw_dir: Path, quality: str,
         import yt_dlp
     except ImportError as error:  # pragma: no cover
         raise MediaError("yt-dlp nu este instalat") from error
+
+    platform = source_platform(url)
+    if not platform:
+        raise MediaError("Folosește un link YouTube, Instagram sau Facebook valid, ori încarcă un fișier video.")
 
     raw_dir.mkdir(parents=True, exist_ok=True)
     height = 720 if quality == "rapid" else 1080
@@ -202,7 +249,8 @@ def download(url: str, raw_dir: Path, quality: str,
         "overwrites": True,
     }
     if log:
-        log(f"Descarc video (max {height}p)…")
+        labels = {"youtube": "YouTube", "instagram": "Instagram", "facebook": "Facebook"}
+        log(f"Descarc video de pe {labels[platform]} (max {height}p)…")
     if config.NODE:
         options["js_runtimes"] = {"node": {"path": config.NODE}}
     try:
@@ -216,7 +264,7 @@ def download(url: str, raw_dir: Path, quality: str,
         message = str(error)
         if log:
             log(f"yt-dlp: {message[:300]}")
-        raise MediaError(_friendly_download_error(message)) from error
+        raise MediaError(_friendly_platform_error(message, platform)) from error
 
     if isinstance(info, dict) and info.get("entries"):
         entries = [entry for entry in info["entries"] if entry]

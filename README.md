@@ -1,6 +1,6 @@
 # ClipRo
 
-ClipRo este o aplicație locală care transformă linkuri YouTube în clipuri verticale 9:16, cu subtitrări sincronizate, stiluri editabile și coperți generate local.
+ClipRo este o aplicație locală care transformă linkuri YouTube, Instagram și Facebook în clipuri verticale 9:16, cu subtitrări sincronizate, stiluri editabile și coperți generate local.
 
 Capturi reale din aplicația ClipRo; coperta a fost generată local dintr-un clip demonstrativ, fără materiale personale.
 
@@ -11,8 +11,9 @@ Capturi reale din aplicația ClipRo; coperta a fost generată local dintr-un cli
 ## Funcții
 
 - Găsește momente scurte dintr-un video și exportă clipuri 1080 × 1920.
+- Acceptă linkuri video publice YouTube, Instagram Reels/postări și Facebook Reels/video; dacă platforma blochează preluarea, poți încărca fișierul video.
 - Adaugă un hook vizibil în primele 3 secunde; poți modifica textul și alege varianta mare, clasică sau fără hook înainte de re-randare.
-- Folosește subtitrări YouTube sau transcrie local cu Whisper; poți edita și stilul subtitrării.
+- Folosește pista de subtitrare oferită de sursă când este disponibilă sau transcrie local cu Whisper; poți sincroniza cu audio și edita stilul subtitrării.
 - Creează coperți pe baza unui cadru din clip, cu text propus local de Ollama.
 - Descarcă MP4-urile și un ZIP cu materiale pentru postare.
 - În cloud, poți încărca un fișier video de până la 1 GB de pe telefon dacă YouTube blochează descărcarea serverului.
@@ -110,8 +111,8 @@ Deschide http://127.0.0.1:7777. Păstrează procesul pornit cât timp folosești
 
 Alege opțiunea din setările jobului:
 
-- Automat: încearcă subtitrările YouTube și folosește Whisper local dacă pista lipsește.
-- Din sursa YouTube: folosește timpii pistei disponibile și o traduce când e nevoie; nu pornește Whisper dacă pista lipsește.
+- Automat: încearcă subtitrările incluse în sursă și folosește Whisper local dacă pista lipsește.
+- Din sursa video: folosește timpii pistei disponibile și o traduce când e nevoie; nu pornește Whisper dacă pista lipsește.
 - Whisper local: transcrie audio cu modelul ales local.
 
 Sincronizarea depinde de calitatea pistei sursă sau a transcrierii. Poți regla subtitrările și stilul după generare înainte de exportul final.
@@ -129,7 +130,7 @@ Pornește Ollama înainte de a cere o copertă. Imaginea folosește un cadru sel
 - Interfața ascultă implicit numai pe 127.0.0.1.
 - Video-urile, subtitrările, clipurile randate, setările și exporturile se păstrează local în data/.
 - Ștergerea folderului data/ elimină joburile și fișierele locale.
-- Descărcarea video-ului folosește yt-dlp și YouTube; respectă termenii serviciilor și legea aplicabilă.
+- Preluarea linkurilor folosește yt-dlp; respectă termenii YouTube, Instagram și Facebook, drepturile de autor și legea aplicabilă. Folosește doar videoclipuri la care ai acces și pe care ai permisiunea să le editezi.
 - Pentru selecția momentelor și unele traduceri/sugestii text, aplicația poate trimite text la Pollinations. Revizuiește politica serviciului înainte de a folosi material sensibil.
 - Transcrierea Whisper și generarea de titlu pentru copertă se fac pe calculatorul tău.
 
@@ -144,7 +145,7 @@ FastAPI documentează endpointurile la http://127.0.0.1:7777/docs. Rutele princi
 ## Probleme frecvente
 
 - FFmpeg indisponibil: instalează FFmpeg și verifică ffmpeg și ffprobe într-un PowerShell nou.
-- yt-dlp nu extrage YouTube: actualizează pachetele; YouTube își schimbă frecvent sistemele; păstrează Node.js instalat, fiindcă yt-dlp îl folosește ca runtime JavaScript.
+- yt-dlp nu extrage un video: actualizează pachetele; platformele își schimbă frecvent sistemele. Linkurile private sau care cer autentificare nu sunt preluate automat; încearcă un video public sau încarcă fișierul video. Păstrează Node.js instalat, fiindcă yt-dlp îl folosește ca runtime JavaScript pentru unele surse.
 - Prima transcriere este lentă: Whisper descarcă modelul implicit la prima utilizare.
 - Coperta nu apare: pornește Ollama și rulează ollama pull qwen2.5:3b.
 - Postiz nu pornește: verifică Docker Desktop, secretele din postiz/.env și portul 4007.

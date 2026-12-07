@@ -118,21 +118,21 @@ def run_job(job_id: str, cancelled: threading.Event) -> None:
             captions_mode = "auto"
         intro = {
             "auto": "Caut subtitrări existente…",
-            "source": "Iau subtitrarea direct din sursa YouTube…",
+            "source": "Iau subtitrarea disponibilă de pe platformă…",
             "whisper": "Pregătesc transcrierea audio locală…",
         }[captions_mode]
         stage("transcribe", intro, 20)
         transcript = (
             None
             if captions_mode == "whisper"
-            else subtitles.fetch_youtube_captions(
+            else subtitles.fetch_source_captions(
                 downloaded.get("info") or {}, raw, log=log, mode=captions_mode,
             )
         )
         if transcript is None:
             if captions_mode == "source":
                 raise PipelineError(
-                    "Acest video nu are subtitrări pe YouTube. Alege „Automat” sau „Whisper local” "
+                    "Acest video nu are subtitrări disponibile pe platformă. Alege „Automat” sau „Whisper local” "
                     "și încearcă din nou."
                 )
             check()
@@ -195,9 +195,9 @@ def run_job(job_id: str, cancelled: threading.Event) -> None:
         store.update(job_id, clip_total=len(clips))
         log(f"Am ales {len(clips)} momente pentru editare.")
 
-        if job.get("sync_subtitles", True) and transcript.source.startswith("youtube"):
+        if job.get("sync_subtitles", True) and transcript.source.startswith(("youtube", "platform")):
             check()
-            stage("transcribe", "Sincronizez subtitrările YouTube cu audio…", 54)
+            stage("transcribe", "Sincronizez subtitrările sursei cu audio…", 54)
             windows = [(float(c["start"]), float(c["end"])) for c in clips]
             try:
                 audio_transcript = subtitles.transcribe_windows(source, windows, log=log, cancelled=is_cancelled)
@@ -211,7 +211,7 @@ def run_job(job_id: str, cancelled: threading.Event) -> None:
                 log("Timpii subtitrărilor au fost sincronizați cu audio.")
             except Exception as error:  # noqa: BLE001
                 check()
-                log(f"Sincronizarea automată nu a reușit ({type(error).__name__}: {str(error)[:150]}). Păstrez timpii YouTube.")
+                log(f"Sincronizarea automată nu a reușit ({type(error).__name__}: {str(error)[:150]}). Păstrez timpii subtitrării sursă.")
 
         # A finder can return a placeholder title ("Clip 1") with otherwise
         # complete metadata. Enrich those clips too, then guarantee a useful
